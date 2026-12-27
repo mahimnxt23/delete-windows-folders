@@ -9,9 +9,9 @@ A script that removes what a failed or accidental Windows install leaves on a da
 
 The script finds leftovers **by name**, so it can't tell an old Windows folder from one you use. Check these on the target drive:
 
-- **`Program Files`, `Program Files (x86)` and `ProgramData`** are deleted whole. If you installed programs or games there, don't run the script, or move them first.
-- **`$Recycle.Bin`** is deleted too, so restore anything you still want from that drive.
-- **`Users` and `Windows.old`** may hold personal files. The script shows what is inside and asks about each one.
+- **`Program Files`, `Program Files (x86)` and `ProgramData`** may hold programs or games you still use. The script shows what is inside and asks about each one.
+- **`Users` and `Windows.old`** may hold personal files. The script asks about these the same way.
+- **`$Recycle.Bin`** is deleted without a separate question, so restore anything you still want from that drive.
 
 You can't untick single items in the main list. If something there should stay, cancel.
 
@@ -33,11 +33,11 @@ Up to the final `YES`, it only looks. After that it runs on its own, which can t
 
 | Group | Items |
 |---|---|
-| Windows folders | `Windows`, `Program Files`, `Program Files (x86)`, `ProgramData`, `PerfLogs`, `Recovery`, `Documents and Settings`, `Config.Msi`, `inetpub`, `OneDriveTemp`, `$Recycle.Bin` |
+| Windows folders | `Windows`, `PerfLogs`, `Recovery`, `Documents and Settings`, `Config.Msi`, `inetpub`, `OneDriveTemp`, `$Recycle.Bin` |
 | Setup and upgrade folders | `ESD`, `Windows10Upgrade`, `$WINDOWS.~BT`, `$Windows.~WS`, `$WINDOWS.~LS`, `$Windows.~Q`, `$WinREAgent`, `$SysReset`, `$GetCurrent` |
 | System files | `pagefile.sys`, `swapfile.sys`, `hiberfil.sys`, `DumpStack.log`, `DumpStack.log.tmp`, `$WINRE_BACKUP_PARTITION.MARKER` |
 | Boot files, unless the drive is a boot partition | `Boot`, `EFI`, `bootmgr`, `BOOTNXT`, `BOOTSECT.BAK` |
-| Only if you answer `Y` | `Windows.old`, `Users`, dead boot menu entries |
+| Only if you answer `Y` | `Program Files`, `Program Files (x86)`, `ProgramData`, `Windows.old`, `Users`, dead boot menu entries |
 
 Everything else on the drive is listed on screen and left alone.
 
@@ -62,3 +62,7 @@ bcdedit /import "C:\path\to\WindowsCleanup_folder\BCD_backup"
 ```
 
 Deleted files can't be restored this way.
+
+## License
+
+[MIT](LICENSE)

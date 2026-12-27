@@ -54,6 +54,8 @@ exit /b
 #   - removes links/junctions FIRST, so nothing outside the target
 #     folders (e.g. on C:) can be touched by the recursive steps
 #   - asks before Windows.old and Users (they may hold personal files)
+#   - asks before Program Files, Program Files (x86) and ProgramData
+#     (they may hold programs or games that are still in use)
 #   - leaves boot files alone if the drive is a boot/system partition
 #   - backs up the boot menu before changing it
 #   - writes a full log to a folder on the Desktop
@@ -435,7 +437,7 @@ try {
 
     # ---- what counts as Windows leftovers ----
     $AutoItems = @(
-        'Windows', 'Program Files', 'Program Files (x86)', 'ProgramData', 'PerfLogs', 'Recovery',
+        'Windows', 'PerfLogs', 'Recovery',
         'Documents and Settings', 'Config.Msi', 'ESD', 'Windows10Upgrade', 'OneDriveTemp', 'inetpub',
         '$WINDOWS.~BT', '$Windows.~WS', '$WINDOWS.~LS', '$Windows.~Q', '$WinREAgent', '$SysReset',
         '$GetCurrent', '$Recycle.Bin',
@@ -443,7 +445,8 @@ try {
         '$WINRE_BACKUP_PARTITION.MARKER'
     )
     $BootItems = @('Boot', 'EFI', 'bootmgr', 'BOOTNXT', 'BOOTSECT.BAK')
-    $AskItems  = @('Windows.old', 'Users')
+    $ProgramItems = @('Program Files', 'Program Files (x86)', 'ProgramData')
+    $AskItems  = $ProgramItems + @('Windows.old', 'Users')
 
     $Plan = New-Object System.Collections.Generic.List[string]
     $Handled = New-Object System.Collections.Generic.List[string]
@@ -473,15 +476,16 @@ try {
         Write-Log 'These Windows leftovers will be deleted:' 'STEP'
         foreach ($p in $Plan) { Write-Log "    $p" }
     } else {
-        Write-Log 'No standard Windows leftover folders/files were found.' 'OK'
+        Write-Log 'Found nothing that can be deleted without asking about it first.' 'OK'
     }
 
-    # ---- ask about folders that may contain personal files ----
+    # ---- ask about folders that may contain personal files or programs ----
     foreach ($n in $AskItems) {
         $p = $Root + $n
         if (-not (Test-PathExists $p) -or (Test-Protected $p)) { continue }
         Write-Log ''
-        Write-Log "$p exists. It MAY contain personal files. Its contents:" 'ASK'
+        $what = if ($ProgramItems -contains $n) { 'programs or games you still use' } else { 'personal files' }
+        Write-Log "$p exists. It MAY contain $what. Its contents:" 'ASK'
         $kids = @(Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue)
         foreach ($k in ($kids | Select-Object -First 30)) { Write-Log ('    {0}{1}' -f $k.Name, $(if ($k.PSIsContainer) { '\' } else { '' })) }
         if ($kids.Count -gt 30) { Write-Log "    ...and $($kids.Count - 30) more" }
@@ -489,7 +493,11 @@ try {
             Write-Log '  User folders inside Windows.old\Users:' 'ASK'
             Get-ChildItem -LiteralPath "$p\Users" -Force -Directory -ErrorAction SilentlyContinue | ForEach-Object { Write-Log "    $($_.Name)" }
         }
-        Write-Log '  Open this folder in File Explorer and copy out anything you need BEFORE answering Y.' 'ASK'
+        if ($ProgramItems -contains $n) {
+            Write-Log '  Answer Y only if you no longer use anything in this folder.' 'ASK'
+        } else {
+            Write-Log '  Open this folder in File Explorer and copy out anything you need BEFORE answering Y.' 'ASK'
+        }
         $ans = Read-Host "  Delete $p ? (Y = delete, anything else = keep)"
         if ($ans -match '^\s*(y|yes)\s*$') {
             Write-Log "  You chose: DELETE $p"
